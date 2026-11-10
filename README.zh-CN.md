@@ -18,6 +18,8 @@ pip install -r requirements.txt
 python main.py
 ```
 
+- **生成 exe**：`build.bat`。用 PyInstaller（`--onefile --windowed --splash assets\splash.png` …）生成 `dist\ebook-cover-maker.exe`。启动期间会显示 `assets/splash.png` 作为小的启动画面，窗口绘制完成后自动消失。
+
 ## 使用方法
 
 1. 输入书名、作者、出版社名。出版社名为空时保存按钮会锁定并显示原因。

@@ -357,6 +357,25 @@ class Launch(ExeCase):
         self.assertIs(saved["update_check"], False)
         self.assertEqual(self.trap.seen, [], "switched off, yet it tried to connect")
 
+    def test_the_start_up_picture_is_gone_and_the_taskbar_has_one_entry(self):
+        """The exe shows a small picture (a window without a title bar) while it unpacks. Once the
+        program window is up the picture must go, and the two must never make two taskbar entries."""
+        sys.path.insert(0, os.path.join(helpers.ROOT, "tools"))
+        import measure_startup as ms
+
+        proc, hwnd, _, _ = self.launch()
+        pids = ms.family(proc.pid)
+        deadline = time.time() + 3.0
+        plain = [1]
+        while time.time() < deadline and plain:
+            ws = ms.windows_of(pids)
+            plain = [w for w in ws if not w["caption"]]
+            time.sleep(0.1)
+        ws = ms.windows_of(pids)
+        self.assertEqual([w["title"] for w in ws if not w["caption"]], [], "the start-up picture stayed behind")
+        self.assertEqual(sum(w["taskbar"] for w in ws), 1, "the taskbar does not show exactly one entry")
+        self.assertEqual(self.close(proc, hwnd), 0)
+
     def test_bundle_contains_every_resource(self):
         from PyInstaller.archive.readers import CArchiveReader
 

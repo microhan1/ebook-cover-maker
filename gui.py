@@ -11,8 +11,6 @@ import webbrowser
 import tkinter.font as tkfont
 from tkinter import colorchooser, filedialog, messagebox, ttk
 
-from PIL import Image, ImageOps, ImageTk
-
 import epub_insert
 import i18n
 import presets
@@ -210,7 +208,7 @@ class App:
         self._closing = False
         self._last_result: render.RenderResult | None = None
         self._last_warnings: list[tuple[str, dict]] = []
-        self._photo: ImageTk.PhotoImage | None = None
+        self._photo = None                             # the ImageTk.PhotoImage on show (Pillow comes later)
         self._result_path: str | None = None
         self._last_dir = ""
 
@@ -770,6 +768,8 @@ class App:
     def _show_preview(self) -> None:
         if self._last_result is None:
             return
+        from PIL import Image, ImageOps, ImageTk    # already loaded: the result was drawn with Pillow
+
         img = self._last_result.image
         w = max(120, self.preview_holder.winfo_width() - self.px(24))
         h = max(160, self.preview_holder.winfo_height() - self.px(24))
@@ -986,5 +986,22 @@ def _to_int(value: str, default: int) -> int:
         return default
 
 
+def close_splash() -> None:
+    """Close the start-up picture the exe shows while it unpacks. Run from Python there is no
+    pyi_splash, and nothing happens."""
+    try:
+        import pyi_splash
+
+        pyi_splash.close()
+    except Exception:
+        pass
+
+
 def launch(bg_image: str | None = None, epub: str | None = None) -> None:
-    App(bg_image=bg_image, epub=epub).run()
+    try:
+        app = App(bg_image=bg_image, epub=epub)
+        app.root.update()                       # draw the whole window first, then take the picture away
+    finally:
+        close_splash()                          # also when the window could not be made: the error must show
+    threading.Thread(target=render.preload_heavy, daemon=True).start()
+    app.run()

@@ -18,11 +18,55 @@ import unicodedata
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
-
 import presets
 import templates
 from i18n import resource_dir
+
+
+class _Deferred:
+    """Stands in for a Pillow module until it is first used; that first attribute read calls
+    load_heavy(), which puts the real module in its place."""
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def __getattr__(self, attr: str):
+        load_heavy()
+        return getattr(globals()[self._name], attr)
+
+
+# Pillow takes a noticeable part of the start-up (and its DLLs even more in the exe), yet the
+# window itself needs none of it: it is loaded in the background once the window is up
+# (gui.launch), and anything that draws waits for it in load_heavy().
+Image = _Deferred("Image")
+ImageDraw = _Deferred("ImageDraw")
+ImageFilter = _Deferred("ImageFilter")
+ImageFont = _Deferred("ImageFont")
+ImageOps = _Deferred("ImageOps")
+_heavy_lock = threading.Lock()
+_heavy_loaded = False
+
+
+def load_heavy() -> None:
+    """Import Pillow and replace the stand-ins. Safe from any thread: a second caller waits
+    until the first is done. A failed import is raised to the caller and tried again next time."""
+    global Image, ImageDraw, ImageFilter, ImageFont, ImageOps, _heavy_loaded
+    if _heavy_loaded:
+        return
+    with _heavy_lock:
+        if not _heavy_loaded:
+            from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+            _heavy_loaded = True
+
+
+def preload_heavy() -> None:
+    """For a background thread right after the window is shown. An error is left for the
+    first real use, which reports it."""
+    try:
+        load_heavy()
+    except Exception:
+        pass
+
 
 FONT_DIR = os.path.join(resource_dir(), "fonts")
 LINE_SPACING = 1.25            # line height as a multiple of the font size
@@ -820,6 +864,7 @@ def _build_background(path: str, w: int, h: int) -> tuple[Image.Image, list[tupl
 
 # ---------------------------------------------------------------- render
 def render(opts: Options) -> RenderResult:
+    load_heavy()                                # pressed right after the window opened: wait for Pillow here
     opts = opts.validated()
     w, h = opts.width, opts.height
     bg, fg, accent = opts.colors()

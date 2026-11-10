@@ -18,6 +18,8 @@ pip install -r requirements.txt
 python main.py
 ```
 
+- **Build the exe**: `build.bat`. It runs PyInstaller (`--onefile --windowed --splash assets\splash.png` …) and writes `dist\ebook-cover-maker.exe`. While the exe starts, `assets/splash.png` is shown as a small start-up picture; it goes away once the window is drawn.
+
 ## Usage
 
 1. Enter the title, author and publisher. While the publisher is empty the Save button is disabled and the reason is shown.

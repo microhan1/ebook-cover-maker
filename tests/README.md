@@ -22,6 +22,7 @@ python -m unittest discover -s tests -p "test_cli.py"
 | `test_feedback.py` | the "send feedback" address: four languages, unknown languages and case, odd versions read back unchanged, texts, `--help`; no socket or urlopen (the button itself is in `test_gui.py`) |
 | `test_fonts.py` | the font subsets: every Hangul syllable in every font and face, characters in no font are reported, the JP/SC difference files, packed `.otf.xz` files, and glyph bitmaps equal to the original collections (needs `fontbuild/`; `tools/verify_fonts.py` checks every character) |
 | `test_gui.py` | the real Tk window: gate, language switch, truncation, preview speed and ordering, save and EPUB flows, drops, the feedback link (browser faked, failures, no network) |
+| `test_startup.py` | start-up: Pillow is not imported by the window, is loaded once from any number of threads, the start-up picture is closed once after the window (also when the window fails), a save pressed before Pillow arrived waits and succeeds (fresh process per test) |
 | `test_exe.py` | the built exe (skipped unless `dist/ebook-cover-maker.exe` exists); its update check lands in a local proxy trap |
 
 ## Options

@@ -19,6 +19,7 @@ if not exist fontbuild\pack\serif-kr.otf.xz (
 
 python -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --name ebook-cover-maker ^
+  --splash assets\splash.png ^
   --add-data "lang;lang" ^
   --add-data "fontbuild\pack;fonts" ^
   --collect-data tkinterdnd2 ^
